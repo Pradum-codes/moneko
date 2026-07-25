@@ -36,6 +36,12 @@ val Typography = Typography(
         fontSize = 24.sp
     ),
 
+    headlineSmall = TextStyle(
+        fontFamily = RobotoMono,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp
+    ),
+
     titleLarge = TextStyle(
         fontFamily = RobotoMono,
         fontWeight = FontWeight.Medium,

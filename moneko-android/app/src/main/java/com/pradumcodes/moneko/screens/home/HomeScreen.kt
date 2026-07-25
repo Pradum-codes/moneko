@@ -20,7 +20,9 @@ import com.pradumcodes.moneko.ui.theme.MonekoTheme
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    onAddTransactionEvent:  (HomeScreenEvent) -> Unit,
+) {
     val uiState = homeUiState
     // Future: Inject viewModel to collect live data
     // val viewModel: HomeViewModel = hiltViewModel()
@@ -48,7 +50,11 @@ fun HomeScreen() {
         // Quick Actions Grid
         item {
             QuickActionsGrid(
-                onAddExpenseClick = { /* TODO: Navigate to expense entry */ },
+                onAddExpenseClick = {
+                    onAddTransactionEvent(
+                        HomeScreenEvent.TransactionClicked
+                    )
+                },
                 onAddIncomeClick = { /* TODO: Navigate to income entry */ },
                 onAddLoanClick = { /* TODO: Navigate to loan entry */ }
             )
@@ -85,6 +91,8 @@ fun HomeScreen() {
 @Preview(showBackground = true)
 fun HomeScreenPreview() {
     MonekoTheme {
-        HomeScreen()
+        HomeScreen(
+            onAddTransactionEvent = {}
+        )
     }
 }

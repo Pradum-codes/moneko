@@ -15,10 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,39 +32,41 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pradumcodes.moneko.R
 import com.pradumcodes.moneko.ui.theme.MonekoTheme
 import com.pradumcodes.moneko.ui.theme.Spacing
 
-enum class AddTransactionType(val title: String, val iconRes: Int?, val iconVector: androidx.compose.ui.graphics.vector.ImageVector?) {
-    Expense("Expense", null, Icons.Default.KeyboardArrowDown),
-    Income("Income", null, Icons.Default.KeyboardArrowUp),
-    Loan("Loan", R.drawable.handshake_24px, null)
-}
-
-data class AddTransactionUiState(
-    val amount: String = "",
-    val type: AddTransactionType = AddTransactionType.Expense,
-    val currentBalance: String = "10,000",
-    val category: String = "Shopping",
-    val date: String = "Today",
-    val time: String = "08:15 PM",
-    val note: String = "",
-    val loanType: String = "Lent",
-    val personName: String = "",
-    val dueDate: String = ""
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTransactionScreen(
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
 ) {
-    var uiState by remember { mutableStateOf(AddTransactionUiState()) }
+
+    val viewModel: AddTransactionViewModel = hiltViewModel()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember {
+        SnackbarHostState()
+    }
+
     val sheetState = rememberModalBottomSheetState()
     var showCategorySheet by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
+
+    LaunchedEffect(Unit) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                AddTransactionEffect.NavigateBack ->
+                    onBackClick()
+
+                is AddTransactionEffect.ShowSnackbar ->
+                    snackbarHostState.showSnackbar(effect.message)
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -90,10 +90,15 @@ fun AddTransactionScreen(
         bottomBar = {
             SaveButton(
                 transactionType = uiState.type,
-                onClick = { /* Save */ }
+                onClick = {
+                    viewModel.onEvent(AddTransactionEvent.SaveClicked)
+                }
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = {
+            SnackbarHost(snackbarHostState)
+        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -105,7 +110,11 @@ fun AddTransactionScreen(
             // Transaction Type Selector
             TransactionTypeSelector(
                 selectedType = uiState.type,
-                onTypeSelected = { uiState = uiState.copy(type = it) }
+                onTypeSelected = {
+                    viewModel.onEvent(
+                        AddTransactionEvent.TypeChanged(it)
+                    )
+                }
             )
 
             Spacer(modifier = Modifier.height(Spacing.xl))
@@ -113,7 +122,11 @@ fun AddTransactionScreen(
             // Amount Input
             AmountInput(
                 amount = uiState.amount,
-                onAmountChange = { uiState = uiState.copy(amount = it) }
+                onAmountChange = {
+                    viewModel.onEvent(
+                        AddTransactionEvent.AmountChanged(it)
+                    )
+                }
             )
 
             Spacer(modifier = Modifier.height(Spacing.xl))
@@ -168,7 +181,7 @@ fun AddTransactionScreen(
                         )
                         Box(modifier = Modifier.weight(1f)) {
                             FormListItem(
-                                iconVector = Icons.Outlined.DateRange, // No separate schedule icon easily found
+                                iconVector = Icons.Outlined.DateRange,
                                 label = "Time",
                                 value = uiState.time,
                                 onClick = { /* Time picker */ }
@@ -193,7 +206,11 @@ fun AddTransactionScreen(
                         Spacer(modifier = Modifier.width(Spacing.md))
                         BasicTextField(
                             value = uiState.note,
-                            onValueChange = { uiState = uiState.copy(note = it) },
+                            onValueChange = {
+                                viewModel.onEvent(
+                                    AddTransactionEvent.NoteChanged(it)
+                                )
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
                                 color = MaterialTheme.colorScheme.onSurface
@@ -217,7 +234,7 @@ fun AddTransactionScreen(
             Spacer(modifier = Modifier.height(Spacing.md))
 
             // Loan Layout (Dynamic)
-            AnimatedVisibility(visible = uiState.type == AddTransactionType.Loan) {
+            AnimatedVisibility(visible = uiState.type == TransactionType.LOAN) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(28.dp),
@@ -238,19 +255,24 @@ fun AddTransactionScreen(
                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                 .padding(4.dp)
                         ) {
-                            listOf("You Lent", "You Borrowed").forEach { type ->
-                                val isSelected = uiState.loanType == type
+                            LoanType.entries.forEach { type ->
+                                val isSelected = uiState.loanDetails.loanType == type
+                                val typeLabel = if (type == LoanType.LENT) "You Lent" else "You Borrowed"
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(CircleShape)
                                         .background(if (isSelected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-                                        .clickable { uiState = uiState.copy(loanType = type) }
+                                        .clickable { 
+                                            viewModel.onEvent(
+                                                AddTransactionEvent.LoanTypeChanged(type)
+                                            )
+                                        }
                                         .padding(vertical = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = type,
+                                        text = typeLabel,
                                         style = MaterialTheme.typography.labelLarge,
                                         color = if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                     )
@@ -263,8 +285,12 @@ fun AddTransactionScreen(
                         FormInputItem(
                             iconVector = Icons.Outlined.Person,
                             placeholder = "Person Name",
-                            value = uiState.personName,
-                            onValueChange = { uiState = uiState.copy(personName = it) }
+                            value = uiState.loanDetails.personName,
+                            onValueChange = { 
+                                viewModel.onEvent(
+                                    AddTransactionEvent.PersonNameChanged(it)
+                                )
+                            }
                         )
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
@@ -272,8 +298,12 @@ fun AddTransactionScreen(
                         FormInputItem(
                             iconVector = Icons.Outlined.DateRange,
                             placeholder = "Due Date",
-                            value = uiState.dueDate,
-                            onValueChange = { uiState = uiState.copy(dueDate = it) }
+                            value = uiState.loanDetails.dueDate,
+                            onValueChange = { 
+                                viewModel.onEvent(
+                                    AddTransactionEvent.DueDateChanged(it)
+                                )
+                            }
                         )
                     }
                 }
@@ -286,7 +316,7 @@ fun AddTransactionScreen(
             CategoryBottomSheet(
                 onDismiss = { showCategorySheet = false },
                 onCategorySelected = {
-                    uiState = uiState.copy(category = it)
+                    viewModel.onEvent(AddTransactionEvent.CategorySelected(it))
                     showCategorySheet = false
                 },
                 sheetState = sheetState
@@ -297,8 +327,8 @@ fun AddTransactionScreen(
 
 @Composable
 fun TransactionTypeSelector(
-    selectedType: AddTransactionType,
-    onTypeSelected: (AddTransactionType) -> Unit
+    selectedType: TransactionType,
+    onTypeSelected: (TransactionType) -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -307,7 +337,7 @@ fun TransactionTypeSelector(
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .padding(4.dp)
     ) {
-        AddTransactionType.entries.forEach { type ->
+        TransactionType.entries.forEach { type ->
             val isSelected = selectedType == type
             val backgroundColor by animateColorAsState(
                 if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
@@ -317,6 +347,12 @@ fun TransactionTypeSelector(
                 if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 label = "contentColor"
             )
+
+            val (title, icon) = when (type) {
+                TransactionType.EXPENSE -> "Expense" to Icons.Default.KeyboardArrowDown
+                TransactionType.INCOME -> "Income" to Icons.Default.KeyboardArrowUp
+                TransactionType.LOAN -> "Loan" to null
+            }
 
             Row(
                 modifier = Modifier
@@ -328,16 +364,16 @@ fun TransactionTypeSelector(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (type.iconRes != null) {
+                if (type == TransactionType.LOAN) {
                     Icon(
-                        painter = painterResource(type.iconRes),
+                        painter = painterResource(R.drawable.handshake_24px),
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                         tint = contentColor
                     )
-                } else if (type.iconVector != null) {
+                } else if (icon != null) {
                     Icon(
-                        type.iconVector,
+                        icon,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                         tint = contentColor
@@ -345,7 +381,7 @@ fun TransactionTypeSelector(
                 }
                 Spacer(modifier = Modifier.width(Spacing.sm))
                 Text(
-                    text = type.title,
+                    text = title,
                     style = MaterialTheme.typography.labelLarge,
                     color = contentColor
                 )
@@ -407,7 +443,7 @@ fun AmountInput(
 @Composable
 fun FormListItem(
     iconRes: Int? = null,
-    iconVector: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    iconVector: ImageVector? = null,
     label: String,
     value: String,
     onClick: () -> Unit
@@ -461,7 +497,7 @@ fun FormListItem(
 
 @Composable
 fun FormInputItem(
-    iconVector: androidx.compose.ui.graphics.vector.ImageVector,
+    iconVector: ImageVector,
     placeholder: String,
     value: String,
     onValueChange: (String) -> Unit
@@ -502,18 +538,18 @@ fun FormInputItem(
 
 @Composable
 fun SaveButton(
-    transactionType: AddTransactionType,
+    transactionType: TransactionType,
     onClick: () -> Unit
 ) {
     val containerColor = when (transactionType) {
-        AddTransactionType.Expense -> MaterialTheme.colorScheme.error
-        AddTransactionType.Income -> MaterialTheme.colorScheme.primaryContainer
-        AddTransactionType.Loan -> MaterialTheme.colorScheme.tertiaryContainer
+        TransactionType.EXPENSE -> MaterialTheme.colorScheme.error
+        TransactionType.INCOME -> MaterialTheme.colorScheme.primaryContainer
+        TransactionType.LOAN -> MaterialTheme.colorScheme.tertiaryContainer
     }
     val contentColor = when (transactionType) {
-        AddTransactionType.Expense -> MaterialTheme.colorScheme.onError
-        AddTransactionType.Income -> MaterialTheme.colorScheme.onPrimaryContainer
-        AddTransactionType.Loan -> MaterialTheme.colorScheme.onTertiaryContainer
+        TransactionType.EXPENSE -> MaterialTheme.colorScheme.onError
+        TransactionType.INCOME -> MaterialTheme.colorScheme.onPrimaryContainer
+        TransactionType.LOAN -> MaterialTheme.colorScheme.onTertiaryContainer
     }
 
     Box(
@@ -546,7 +582,7 @@ fun SaveButton(
             Icon(Icons.Outlined.CheckCircle, contentDescription = null)
             Spacer(modifier = Modifier.width(Spacing.sm))
             Text(
-                text = "Add ${transactionType.title}",
+                text = "Add ${transactionType.name.lowercase().replaceFirstChar { it.uppercase() }}",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
@@ -592,15 +628,14 @@ fun CategoryBottomSheet(
             Spacer(modifier = Modifier.height(Spacing.lg))
             
             val categories = listOf(
-                "Food" to R.drawable.cat_food,
-                "Transport" to R.drawable.cat_transport,
-                "Groceries" to R.drawable.cat_groceries,
-                "Health" to R.drawable.cat_health,
-                "Rent" to R.drawable.cat_rent,
-                "Utilities" to R.drawable.cat_utilities,
-                "Salary" to R.drawable.cat_salary,
-                "Business" to R.drawable.cat_business,
-                "Entertainment" to R.drawable.cat_entertainment
+                "Food" to "🍔",
+                "Transport" to "🚌",
+                "Shopping" to "🛒",
+                "Movies" to "🎬",
+                "Medical" to "💊",
+                "Rent" to "🏠",
+                "Study" to "🎓",
+                "Bills" to "📱"
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -614,7 +649,7 @@ fun CategoryBottomSheet(
                                 val category = categories[i + j]
                                 CategoryItem(
                                     name = category.first,
-                                    iconRes = category.second,
+                                    emoji = category.second,
                                     onClick = { onCategorySelected(category.first) }
                                 )
                             } else {
@@ -631,7 +666,7 @@ fun CategoryBottomSheet(
 @Composable
 fun CategoryItem(
     name: String,
-    iconRes: Int,
+    emoji: String,
     onClick: () -> Unit
 ) {
     Column(
@@ -649,16 +684,11 @@ fun CategoryItem(
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                modifier = Modifier.size(32.dp),
-                tint = Color.Unspecified
-            )
+            Text(text = emoji, fontSize = 24.sp)
         }
         Text(
             text = name,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
