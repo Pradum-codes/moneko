@@ -10,7 +10,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.lifecycleScope
 import com.pradumcodes.moneko.data.repository.category.CategoryRepository
-import com.pradumcodes.moneko.ui.app.AppScaffold
+import com.pradumcodes.moneko.navigation.RootNavHost
 import com.pradumcodes.moneko.ui.theme.MonekoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MonekoTheme {
                 val navController = rememberNavController()
-                AppScaffold(
+                RootNavHost(
                     navController = navController
                 )
             }
