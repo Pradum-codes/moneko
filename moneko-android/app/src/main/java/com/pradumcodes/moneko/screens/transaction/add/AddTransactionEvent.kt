@@ -15,7 +15,7 @@ sealed interface AddTransactionEvent {
     ) : AddTransactionEvent
 
     data class CategorySelected(
-        val category: String
+        val category: Category
     ) : AddTransactionEvent
 
     data class DateChanged(

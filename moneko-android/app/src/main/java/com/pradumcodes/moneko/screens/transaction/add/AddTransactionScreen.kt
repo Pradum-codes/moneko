@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pradumcodes.moneko.R
 import com.pradumcodes.moneko.ui.theme.MonekoTheme
 import com.pradumcodes.moneko.ui.theme.Spacing
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -146,7 +147,11 @@ fun AddTransactionScreen(
                     FormListItem(
                         iconRes = R.drawable.home_24px,
                         label = "Current Balance",
-                        value = "₹${uiState.currentBalance}",
+                        value = if (uiState.currentBalance < 0L) {
+                            "-₹${abs(uiState.currentBalance)}"
+                        } else {
+                            "₹${uiState.currentBalance}"
+                        },
                         onClick = { /* Select account */ }
                     )
                     HorizontalDivider(
@@ -154,9 +159,9 @@ fun AddTransactionScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                     )
                     FormListItem(
-                        iconRes = R.drawable.cat_groceries, // Shopping placeholder
+                        iconRes = uiState.category.icon,
                         label = "Category",
-                        value = uiState.category,
+                        value = uiState.category.name.ifBlank { "Select Category" },
                         onClick = { showCategorySheet = true }
                     )
                     HorizontalDivider(
@@ -314,6 +319,7 @@ fun AddTransactionScreen(
 
         if (showCategorySheet) {
             CategoryBottomSheet(
+                categories = uiState.listOfCategories,
                 onDismiss = { showCategorySheet = false },
                 onCategorySelected = {
                     viewModel.onEvent(AddTransactionEvent.CategorySelected(it))
@@ -593,8 +599,9 @@ fun SaveButton(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryBottomSheet(
+    categories: List<Category>,
     onDismiss: () -> Unit,
-    onCategorySelected: (String) -> Unit,
+    onCategorySelected: (Category) -> Unit,
     sheetState: SheetState
 ) {
     ModalBottomSheet(
@@ -626,19 +633,11 @@ fun CategoryBottomSheet(
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(Spacing.lg))
-            
-            val categories = listOf(
-                "Food" to "🍔",
-                "Transport" to "🚌",
-                "Shopping" to "🛒",
-                "Movies" to "🎬",
-                "Medical" to "💊",
-                "Rent" to "🏠",
-                "Study" to "🎓",
-                "Bills" to "📱"
-            )
 
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
                 for (i in categories.indices step 4) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -648,9 +647,9 @@ fun CategoryBottomSheet(
                             if (i + j < categories.size) {
                                 val category = categories[i + j]
                                 CategoryItem(
-                                    name = category.first,
-                                    emoji = category.second,
-                                    onClick = { onCategorySelected(category.first) }
+                                    name = category.name,
+                                    iconRes = category.icon,
+                                    onClick = { onCategorySelected(category) }
                                 )
                             } else {
                                 Spacer(modifier = Modifier.size(72.dp))
@@ -666,12 +665,13 @@ fun CategoryBottomSheet(
 @Composable
 fun CategoryItem(
     name: String,
-    emoji: String,
+    iconRes: Int,
     onClick: () -> Unit
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
+            .width(72.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable { onClick() }
             .padding(Spacing.xs),
@@ -684,12 +684,19 @@ fun CategoryItem(
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = emoji, fontSize = 24.sp)
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = name,
+                modifier = Modifier.size(28.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
         Text(
             text = name,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1
         )
     }
 }

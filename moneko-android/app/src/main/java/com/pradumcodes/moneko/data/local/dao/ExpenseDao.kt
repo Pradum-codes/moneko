@@ -85,4 +85,11 @@ interface ExpenseDao {
         ORDER BY createdAt DESC
     """)
     fun searchExpensesFlow(query: String): Flow<List<ExpenseEntity>>
+
+    @Query("""
+        SELECT COALESCE(SUM(amount), 0)
+        FROM expense
+        WHERE isDeleted = 0
+    """)
+    suspend fun getTotalExpense(): Long
 }
