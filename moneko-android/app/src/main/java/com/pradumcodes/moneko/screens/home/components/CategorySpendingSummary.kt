@@ -16,8 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import com.pradumcodes.moneko.R
 import com.pradumcodes.moneko.screens.home.SpendingCategorySummary
 
@@ -58,7 +58,7 @@ fun CategorySpendingItem(
             )
 
             Text(
-                text = "${category.percentage}%",
+                text = String.format(Locale.getDefault(), "%.2f%%", category.percentage),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )

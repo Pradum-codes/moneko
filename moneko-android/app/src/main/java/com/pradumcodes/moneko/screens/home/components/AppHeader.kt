@@ -1,7 +1,5 @@
 package com.pradumcodes.moneko.screens.home.components
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,14 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import java.time.LocalDateTime
-
 import com.pradumcodes.moneko.ui.theme.MonekoTheme
+import java.util.Calendar
 
 /**
  * App Header - displays greeting and quick action buttons
  */
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppHeader(
     modifier: Modifier = Modifier,
@@ -36,8 +32,7 @@ fun AppHeader(
     onNotificationsClick: () -> Unit = {}
 ) {
     val firstName = userName.split(" ").first()
-    val now = LocalDateTime.now()
-    val greeting = when (now.hour) {
+    val greeting = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
         in 0..11 -> "Good Morning"
         in 12..16 -> "Good Afternoon"
         else -> "Good Evening"
@@ -82,7 +77,6 @@ fun AppHeader(
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 @Preview(showBackground = true)
 @Composable
 fun AppHeaderPreview() {

@@ -1,7 +1,5 @@
 package com.pradumcodes.moneko.navigation
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -16,7 +14,6 @@ import androidx.navigation.compose.composable
 import com.pradumcodes.moneko.screens.transaction.add.AddTransactionScreen
 import com.pradumcodes.moneko.ui.app.MainScreen
 
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun RootNavHost(
     navController: NavHostController,

@@ -2,11 +2,11 @@ package com.pradumcodes.moneko.screens.transaction.add
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.pradumcodes.moneko.R
-import com.pradumcodes.moneko.data.local.entity.CategoryEntity
 import com.pradumcodes.moneko.data.repository.category.CategoryRepository
 import com.pradumcodes.moneko.data.repository.expense.ExpenseRepository
 import com.pradumcodes.moneko.data.repository.income.IncomeRepository
+import com.pradumcodes.moneko.screens.category.toUiCategory
+import com.pradumcodes.moneko.util.MoneyUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -114,20 +114,20 @@ class AddTransactionViewModel @Inject constructor(
             return
         }
 
-        val amountValue = _uiState.value.amount.toDoubleOrNull()?.toLong() ?: 0L
+        val amountInPaise = MoneyUtils.rupeesToPaise(_uiState.value.amount)
 
         try {
             when(_uiState.value.type) {
                 TransactionType.EXPENSE -> {
                     expenseRepository.createExpense(
-                        amount = amountValue,
+                        amount = amountInPaise,
                         categoryId = _uiState.value.category.id,
                         note = _uiState.value.note,
                     )
                 }
                 TransactionType.INCOME -> {
                     incomeRepository.createIncome(
-                        amount = amountValue,
+                        amount = amountInPaise,
                         categoryId = _uiState.value.category.id,
                         note = _uiState.value.note,
                     )
@@ -146,6 +146,19 @@ class AddTransactionViewModel @Inject constructor(
         if(_uiState.value.amount.isBlank()) {
             return "Amount is required"
         }
+
+        val amountInPaise = try {
+            MoneyUtils.rupeesToPaise(_uiState.value.amount)
+        } catch (_: NumberFormatException) {
+            return "Amount is invalid"
+        } catch (_: ArithmeticException) {
+            return "Amount supports up to 2 decimal places"
+        }
+
+        if(amountInPaise <= 0L) {
+            return "Amount should be greater than zero"
+        }
+
         if(_uiState.value.category.id.isBlank()) {
             return "Category is required"
         }
@@ -173,32 +186,6 @@ class AddTransactionViewModel @Inject constructor(
         }
     }
 
-    private fun CategoryEntity.toUiCategory(): Category {
-        return Category(
-            id = id,
-            name = name,
-            icon = mapIcon(icon)
-        )
-    }
-
-    private fun mapIcon(iconName: String?): Int {
-        return when (iconName) {
-            "cat_food" -> R.drawable.cat_food
-            "cat_transport" -> R.drawable.cat_transport
-            "cat_groceries" -> R.drawable.cat_groceries
-            "cat_rent" -> R.drawable.cat_rent
-            "cat_utilities" -> R.drawable.cat_utilities
-            "cat_entertainment" -> R.drawable.cat_entertainment
-            "cat_health" -> R.drawable.cat_health
-            "cat_salary" -> R.drawable.cat_salary
-            "cat_pocket_money" -> R.drawable.cat_pocket_money
-            "cat_business" -> R.drawable.cat_business
-            "cat_interest" -> R.drawable.cat_interest
-
-            else -> R.drawable.moenko_logo
-        }
-    }
-
     private fun getBalance() {
         viewModelScope.launch {
             val totalIncome = incomeRepository.getTotalIncome()
@@ -206,7 +193,7 @@ class AddTransactionViewModel @Inject constructor(
 
             _uiState.update {
                 it.copy(
-                    currentBalance = (totalIncome - totalExpense).toDouble()
+                    currentBalance = MoneyUtils.paiseToRupees(totalIncome - totalExpense)
                 )
             }
         }

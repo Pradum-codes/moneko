@@ -1,7 +1,5 @@
 package com.pradumcodes.moneko.screens.home.components
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,23 +23,20 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.pradumcodes.moneko.screens.home.RecentTransactionUi
 import com.pradumcodes.moneko.screens.home.TransactionType
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.Date
 
 /**
  * Individual transaction row item for recent activity
  */
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun RecentTransactionItem(
     modifier: Modifier = Modifier,
     transaction: RecentTransactionUi
 ) {
-    val formatter = DateTimeFormatter.ofPattern("dd MMM, hh:mm a")
-        .withZone(ZoneId.systemDefault())
-    val formattedTime = formatter.format(transaction.timestamp)
+    val formatter = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
+    val formattedTime = formatter.format(Date(transaction.timestamp))
 
     val (amountColor, amountPrefix) = when (transaction.type) {
         TransactionType.EXPENSE -> MaterialTheme.colorScheme.error to "-"
@@ -106,7 +101,6 @@ fun RecentTransactionItem(
 /**
  * Recent Activity Section - displays transactions from the past 7 days
  */
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun RecentActivitySection(
     modifier: Modifier = Modifier,
@@ -161,7 +155,6 @@ fun RecentActivitySection(
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 @Preview(showBackground = true)
 @Composable
 fun RecentActivitySectionPreview() {
@@ -169,14 +162,14 @@ fun RecentActivitySectionPreview() {
         RecentTransactionUi(
             id = "1",
             title = "Starbucks",
-            timestamp = Instant.now(),
+            timestamp = System.currentTimeMillis(),
             amount = 240.0,
             type = TransactionType.EXPENSE
         ),
         RecentTransactionUi(
             id = "2",
             title = "Salary",
-            timestamp = Instant.now(),
+            timestamp = System.currentTimeMillis(),
             amount = 1000.0,
             type = TransactionType.INCOME
         )

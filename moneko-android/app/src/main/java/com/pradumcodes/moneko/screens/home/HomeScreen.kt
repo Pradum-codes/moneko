@@ -1,14 +1,15 @@
 package com.pradumcodes.moneko.screens.home
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pradumcodes.moneko.screens.home.components.AppHeader
 import com.pradumcodes.moneko.screens.home.components.CategorySpendingSummary
 import com.pradumcodes.moneko.screens.home.components.CreditCardHero
@@ -17,17 +18,25 @@ import com.pradumcodes.moneko.screens.home.components.QuickStatsGrid
 import com.pradumcodes.moneko.screens.home.components.RecentActivitySection
 import com.pradumcodes.moneko.ui.theme.MonekoTheme
 
-@RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    onAddTransactionEvent:  (HomeScreenEvent) -> Unit,
+    onAddTransactionEvent: (HomeScreenEvent) -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
 ) {
-    val uiState = homeUiState
-    // Future: Inject viewModel to collect live data
-    // val viewModel: HomeViewModel = hiltViewModel()
-    // val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    HomeScreenContent(
+        uiState = uiState,
+        onAddTransactionEvent = onAddTransactionEvent
+    )
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreenContent(
+    uiState: HomeUiState,
+    onAddTransactionEvent: (HomeScreenEvent) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth(),
@@ -86,12 +95,21 @@ fun HomeScreen(
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
-@Composable
 @Preview(showBackground = true)
+@Composable
 fun HomeScreenPreview() {
     MonekoTheme {
-        HomeScreen(
+        HomeScreenContent(
+            uiState = HomeUiState(
+                balance = 5000.0,
+                monthlyIncome = 2000.0,
+                monthlyExpense = 3000.0,
+                todaySpending = 1000.0,
+                todayTransactionCount = 2,
+                loanSummary = LoanSummary(),
+//                recentTransactions = transactions,
+//                spendingCategories = categories
+            ),
             onAddTransactionEvent = {}
         )
     }

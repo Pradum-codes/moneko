@@ -1,11 +1,9 @@
 package com.pradumcodes.moneko
 
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.RequiresApi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.lifecycleScope
@@ -24,7 +22,6 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var categoryRepository: CategoryRepository
 
-    @RequiresApi(Build.VERSION_CODES.O)
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
