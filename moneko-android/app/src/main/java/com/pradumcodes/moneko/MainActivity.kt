@@ -5,9 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.lifecycleScope
 import com.pradumcodes.moneko.data.repository.category.CategoryRepository
-import com.pradumcodes.moneko.navigation.MonekoNavHost
+import com.pradumcodes.moneko.navigation.RootNavHost
+import com.pradumcodes.moneko.ui.theme.MonekoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -24,7 +26,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Launch a coroutine tied to the Activity lifecycle and run DB work on IO dispatcher
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 categoryRepository.seedDefaultCategories()
@@ -32,8 +33,14 @@ class MainActivity : ComponentActivity() {
         }
 
         enableEdgeToEdge()
+
         setContent {
-            MonekoNavHost()
+            MonekoTheme {
+                val navController = rememberNavController()
+                RootNavHost(
+                    navController = navController
+                )
+            }
         }
     }
 }

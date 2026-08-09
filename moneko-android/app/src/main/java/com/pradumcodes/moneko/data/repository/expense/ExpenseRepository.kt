@@ -92,6 +92,9 @@ class ExpenseRepository @Inject constructor (
     suspend fun getExpensesBetween(from: Long, to: Long): List<ExpenseEntity> =
         expenseDao.getExpensesBetween(from, to)
 
+    suspend fun getTotalExpense(): Long =
+        expenseDao.getTotalExpense()
+
     suspend fun getTotalExpenseBetween(from: Long, to: Long): Long =
         expenseDao.getTotalExpenseBetween(from, to)
 
