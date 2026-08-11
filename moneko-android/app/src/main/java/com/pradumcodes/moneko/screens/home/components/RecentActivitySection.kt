@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.pradumcodes.moneko.screens.home.RecentTransactionUi
-import com.pradumcodes.moneko.screens.home.TransactionType
+import com.pradumcodes.moneko.screens.transaction.TransactionType
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.Date

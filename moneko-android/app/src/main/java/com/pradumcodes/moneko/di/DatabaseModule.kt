@@ -6,6 +6,7 @@ import com.pradumcodes.moneko.data.local.dao.CategoryDao
 import com.pradumcodes.moneko.data.local.dao.ExpenseDao
 import com.pradumcodes.moneko.data.local.dao.IncomeDao
 import com.pradumcodes.moneko.data.local.dao.LendingDao
+import com.pradumcodes.moneko.data.local.dao.TransactionDao
 import com.pradumcodes.moneko.data.local.db.AppDatabase
 import dagger.Module
 import dagger.Provides
@@ -63,5 +64,13 @@ object DatabaseModule {
         database: AppDatabase
     ): LendingDao {
         return database.lendingDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTransactionDao(
+        database: AppDatabase
+    ): TransactionDao {
+        return database.transactionDao()
     }
 }

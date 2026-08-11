@@ -1,5 +1,7 @@
 package com.pradumcodes.moneko.screens.home
 
+import com.pradumcodes.moneko.screens.transaction.TransactionType
+
 data class LoanSummary(
     val toReceive: Double = 0.0,
     val toPay: Double = 0.0,
@@ -11,11 +13,6 @@ data class SpendingCategorySummary(
     val percentage: Double,
 )
 
-enum class TransactionType {
-    INCOME,
-    EXPENSE,
-    LOAN
-}
 
 data class RecentTransactionUi(
     val id: String,

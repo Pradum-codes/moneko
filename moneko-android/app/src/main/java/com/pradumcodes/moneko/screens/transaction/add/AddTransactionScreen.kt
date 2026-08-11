@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pradumcodes.moneko.R
+import com.pradumcodes.moneko.screens.transaction.TransactionType
 import com.pradumcodes.moneko.ui.theme.MonekoTheme
 import com.pradumcodes.moneko.ui.theme.Spacing
 import kotlin.math.abs
