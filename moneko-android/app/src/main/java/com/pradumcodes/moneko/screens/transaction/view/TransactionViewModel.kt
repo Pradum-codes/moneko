@@ -11,14 +11,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
+@OptIn(FlowPreview::class)
 @HiltViewModel
 class TransactionViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository
 ) : ViewModel() {
 
     private var reloadJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private val searchQueryFlow = MutableStateFlow("")
 
     private val _uiState = MutableStateFlow(
         TransactionScreenUiState()
@@ -28,6 +35,13 @@ class TransactionViewModel @Inject constructor(
         _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            searchQueryFlow
+                .debounce(300)
+                .collectLatest {
+                    reloadTransactions()
+                }
+        }
         loadInitialTransactions()
     }
 
@@ -38,7 +52,7 @@ class TransactionViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(searchQuery = event.query)
                 }
-                reloadTransactions()
+                searchQueryFlow.value = event.query
             }
 
             is TransactionScreenEvent.TypeFilterChanged -> {
@@ -87,6 +101,7 @@ class TransactionViewModel @Inject constructor(
 
     private fun reloadTransactions() {
         reloadJob?.cancel()
+        loadMoreJob?.cancel()
         reloadJob = viewModelScope.launch {
 
             _uiState.update {
@@ -124,6 +139,7 @@ class TransactionViewModel @Inject constructor(
                 }
 
             } catch (exception: Exception) {
+                if (exception is CancellationException) throw exception
 
                 _uiState.update {
                     it.copy(
@@ -149,7 +165,8 @@ class TransactionViewModel @Inject constructor(
             return
         }
 
-        viewModelScope.launch {
+        loadMoreJob?.cancel()
+        loadMoreJob = viewModelScope.launch {
 
             _uiState.update {
                 it.copy(
@@ -159,30 +176,42 @@ class TransactionViewModel @Inject constructor(
             }
 
             try {
-                val currentState = _uiState.value
+                val startState = _uiState.value
+                val cursor = startState.nextCursor ?: return@launch
 
                 val page = transactionRepository.getTransactions(
                     TransactionQuery(
-                        type = currentState.selectedType,
-                        categoryId = currentState.selectedCategoryId,
-                        searchQuery = currentState.searchQuery,
-                        cursor = currentState.nextCursor,
+                        type = startState.selectedType,
+                        categoryId = startState.selectedCategoryId,
+                        searchQuery = startState.searchQuery,
+                        cursor = cursor,
                         limit = PAGE_SIZE
                     )
                 )
 
-                _uiState.update {
-                    it.copy(
-                        transactions =
-                            it.transactions + page.transactions,
-                        nextCursor = page.nextCursor,
-                        hasMore = page.hasMore,
-                        isLoadingMore = false,
-                        errorMessage = null
-                    )
+                val currentState = _uiState.value
+                if (currentState.selectedType == startState.selectedType &&
+                    currentState.selectedCategoryId == startState.selectedCategoryId &&
+                    currentState.searchQuery == startState.searchQuery
+                ) {
+                    _uiState.update {
+                        it.copy(
+                            transactions =
+                                it.transactions + page.transactions,
+                            nextCursor = page.nextCursor,
+                            hasMore = page.hasMore,
+                            isLoadingMore = false,
+                            errorMessage = null
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(isLoadingMore = false)
+                    }
                 }
 
             } catch (exception: Exception) {
+                if (exception is CancellationException) throw exception
 
                 _uiState.update {
                     it.copy(

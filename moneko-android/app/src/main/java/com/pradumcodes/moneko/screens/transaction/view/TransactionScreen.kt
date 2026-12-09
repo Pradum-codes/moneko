@@ -182,9 +182,16 @@ fun TransactionScreenContent(
                     }
                     item {
                         FilterChip(
-                            text = "Category",
+                            text = if (uiState.selectedCategoryId != null) "Category (Filtered)" else "Category",
                             isSelected = uiState.selectedCategoryId != null,
-                            onClick = { /* Open Category Picker */ }
+                            onClick = {
+                                if (uiState.selectedCategoryId != null) {
+                                    onEvent(TransactionScreenEvent.CategoryFilterChanged(null))
+                                } else {
+                                    // Clear or toggle category filter
+                                    onEvent(TransactionScreenEvent.CategoryFilterChanged(null))
+                                }
+                            }
                         )
                     }
                 }
@@ -198,93 +205,153 @@ fun TransactionScreenContent(
             }
         }
 
-        if (uiState.transactions.isEmpty() && !uiState.isInitialLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.drawAlpha(0.4f)
-                ) {
-                    Icon(
-                        Icons.Default.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("End of recent history", style = MaterialTheme.typography.bodySmall)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            when {
+                uiState.isInitialLoading -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 20.dp
-                )
-            ) {
-                groupedTransactions.forEach { (month, transactions) ->
-                    stickyHeader {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                        ) {
-                            Text(
-                                text = month.uppercase(),
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 2.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                uiState.errorMessage != null -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = uiState.errorMessage!!,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(onClick = { onEvent(TransactionScreenEvent.Retry) }) {
+                            Text("Retry")
                         }
                     }
-
-                    items(transactions, key = { it.id }) { transaction ->
-                        TransactionRow(
-                            transaction = transaction,
-                            onClick = { onEvent(TransactionScreenEvent.TransactionClicked(transaction.id)) }
-                        )
+                }
+                uiState.transactions.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.drawAlpha(0.4f)
+                        ) {
+                            Icon(
+                                Icons.Default.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("End of recent history", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
-
-                if (uiState.hasMore) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Button(
-                                onClick = { onEvent(TransactionScreenEvent.LoadMoreClicked) },
-                                enabled = !uiState.isLoadingMore,
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                if (uiState.isLoadingMore) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(24.dp),
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        strokeWidth = 2.dp
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 20.dp
+                        )
+                    ) {
+                        groupedTransactions.forEach { (month, transactions) ->
+                            stickyHeader {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                ) {
+                                    Text(
+                                        text = month.uppercase(),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 2.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Loading...")
-                                } else {
-                                    Text("Load More")
+                                }
+                            }
+
+                            items(transactions, key = { it.id }) { transaction ->
+                                TransactionRow(
+                                    transaction = transaction,
+                                    onClick = { onEvent(TransactionScreenEvent.TransactionClicked(transaction.id)) }
+                                )
+                            }
+                        }
+
+                        if (uiState.hasMore) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Button(
+                                        onClick = { onEvent(TransactionScreenEvent.LoadMoreClicked) },
+                                        enabled = !uiState.isLoadingMore,
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        if (uiState.isLoadingMore) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(24.dp),
+                                                color = MaterialTheme.colorScheme.onPrimary,
+                                                strokeWidth = 2.dp
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text("Loading...")
+                                        } else {
+                                            Text("Load More")
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+
+            if (uiState.showTransactionDialog && uiState.selectedTransaction != null) {
+                TransactionDetailsDialog(
+                    transaction = uiState.selectedTransaction!!,
+                    onDismiss = { onEvent(TransactionScreenEvent.DismissTransactionDialog) }
+                )
+            }
         }
     }
+}
+
+@Composable
+fun TransactionDetailsDialog(
+    transaction: Transaction,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = transaction.title, fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Amount: ₹${MoneyUtils.formatAmount(transaction.amount)}")
+                Text("Type: ${transaction.type.name}")
+                if (!transaction.note.isNullOrBlank()) {
+                    Text("Note: ${transaction.note}")
+                }
+                val dateStr = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(transaction.createdAt))
+                Text("Date: $dateStr")
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
+    )
 }
 
 @Composable

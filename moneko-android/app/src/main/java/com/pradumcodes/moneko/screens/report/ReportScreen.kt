@@ -363,9 +363,11 @@ fun SpendingTrendSection(trend: List<SpendingTrendPoint>) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 if (trend.size < 2) return@Canvas
                 
-                val maxAmount = trend.maxOfOrNull { it.amount } ?: 1L
+                val rawMax = trend.maxOfOrNull { it.amount } ?: 0L
+                val maxAmount = if (rawMax <= 0L) 1L else rawMax
                 val width = size.width
                 val height = size.height
+                if (width <= 0f || height <= 0f) return@Canvas
                 
                 val path = Path()
                 val stepX = width / (trend.size - 1)
@@ -587,31 +589,40 @@ fun ComparisonItem(label: String, comparison: MetricComparison, isExpense: Boole
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         
-        val percentage = comparison.percentageChange ?: 0.0
-        val isPositive = percentage >= 0
-        
-        // For expenses, positive change is usually "bad" (red), negative change is "good" (green)
-        // But the HTML design uses primary container (greenish) for both if it matches their style.
-        // I'll stick to Green for Good (Income Up, Expense Down) and Red for Bad (Income Down, Expense Up)
-        val color = if (isExpense) {
-            if (isPositive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-        } else {
-            if (isPositive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = if (isPositive) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(16.dp)
-            )
+        val percentage = comparison.percentageChange
+        if (percentage == null) {
             Text(
-                text = "${String.format(Locale.getDefault(), "%.1f", abs(percentage))}%",
+                text = "N/A",
                 style = MaterialTheme.typography.bodySmall,
-                color = color,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Medium
             )
+        } else {
+            val isPositive = percentage >= 0
+            
+            // For expenses, positive change is usually "bad" (red), negative change is "good" (green)
+            // But the HTML design uses primary container (greenish) for both if it matches their style.
+            // I'll stick to Green for Good (Income Up, Expense Down) and Red for Bad (Income Down, Expense Up)
+            val color = if (isExpense) {
+                if (isPositive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            } else {
+                if (isPositive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (isPositive) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "${String.format(Locale.getDefault(), "%.1f", abs(percentage))}%",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
     }
 }
@@ -639,31 +650,40 @@ fun CategoryShiftItem(change: CategoryChange) {
             )
         }
         
-        val percentage = change.percentageChange ?: 0.0
-        val isPositive = percentage >= 0
-        val color = if (isPositive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-        val containerColor = color.copy(alpha = 0.1f)
-
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(4.dp))
-                .background(containerColor)
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = if (isPositive) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(12.dp)
-            )
+        val percentage = change.percentageChange
+        if (percentage == null) {
             Text(
-                text = "${String.format(Locale.getDefault(), "%.1f", abs(percentage))}%",
+                text = "N/A",
                 style = MaterialTheme.typography.labelSmall,
-                color = color,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Medium
             )
+        } else {
+            val isPositive = percentage >= 0
+            val color = if (isPositive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            val containerColor = color.copy(alpha = 0.1f)
+
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(containerColor)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = if (isPositive) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    text = "${String.format(Locale.getDefault(), "%.1f", abs(percentage))}%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = color,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp
+                )
+            }
         }
     }
 }

@@ -5,12 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.pradumcodes.moneko.data.model.ReportPeriod
 import com.pradumcodes.moneko.data.repository.report.ReportRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 @HiltViewModel
 class ReportViewModel @Inject constructor(
@@ -32,6 +34,8 @@ class ReportViewModel @Inject constructor(
     val uiState: StateFlow<ReportUiState> =
         _uiState.asStateFlow()
 
+    private var reportJob: Job? = null
+
     init {
         loadReport(isInitial = true)
     }
@@ -47,7 +51,8 @@ class ReportViewModel @Inject constructor(
     }
 
     private fun loadReport(isInitial: Boolean = false) {
-        viewModelScope.launch {
+        reportJob?.cancel()
+        reportJob = viewModelScope.launch {
             if (isInitial || _uiState.value.report == null) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = true,
@@ -71,6 +76,7 @@ class ReportViewModel @Inject constructor(
                 )
 
             } catch (exception: Exception) {
+                if (exception is CancellationException) throw exception
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     error = exception.message ?: "Unable to load report"

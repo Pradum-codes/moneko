@@ -149,7 +149,11 @@ fun AddTransactionScreen(
                     FormListItem(
                         iconRes = R.drawable.home_24px,
                         label = "Current Balance",
-                        value = "₹${MoneyUtils.formatRupees(uiState.currentBalance)}",
+                        value = if (uiState.currentBalance < 0) {
+                            "-₹${MoneyUtils.formatRupees(abs(uiState.currentBalance))}"
+                        } else {
+                            "₹${MoneyUtils.formatRupees(uiState.currentBalance)}"
+                        },
                         onClick = { /* Select account */ }
                     )
                     HorizontalDivider(
