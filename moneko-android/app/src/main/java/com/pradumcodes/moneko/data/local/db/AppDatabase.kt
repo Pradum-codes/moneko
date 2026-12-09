@@ -6,6 +6,7 @@ import com.pradumcodes.moneko.data.local.dao.CategoryDao
 import com.pradumcodes.moneko.data.local.dao.ExpenseDao
 import com.pradumcodes.moneko.data.local.dao.IncomeDao
 import com.pradumcodes.moneko.data.local.dao.LendingDao
+import com.pradumcodes.moneko.data.local.dao.ReportDao
 import com.pradumcodes.moneko.data.local.dao.TransactionDao
 import com.pradumcodes.moneko.data.local.entity.CategoryEntity
 import com.pradumcodes.moneko.data.local.entity.ExpenseEntity
@@ -29,4 +30,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun incomeDao(): IncomeDao
     abstract fun lendingDao(): LendingDao
     abstract fun transactionDao(): TransactionDao
+    abstract fun reportDao(): ReportDao
 }

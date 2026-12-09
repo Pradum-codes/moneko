@@ -58,6 +58,7 @@ import com.pradumcodes.moneko.R
 import com.pradumcodes.moneko.data.model.Transaction
 import com.pradumcodes.moneko.data.model.TransactionTypeFilter
 import com.pradumcodes.moneko.screens.transaction.TransactionType
+import com.pradumcodes.moneko.util.MoneyUtils
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -390,7 +391,7 @@ fun TransactionRow(
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "$amountPrefix ₹${transaction.amount / 100.0}",
+                    text = "$amountPrefix ₹${MoneyUtils.formatAmount(transaction.amount)}",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.Bold,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace

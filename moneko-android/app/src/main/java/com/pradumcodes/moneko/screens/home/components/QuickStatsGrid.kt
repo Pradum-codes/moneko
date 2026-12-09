@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.pradumcodes.moneko.screens.home.LoanSummary
-import java.util.Locale
+import com.pradumcodes.moneko.util.MoneyUtils
 
 @Composable
 fun QuickStatsGrid(
@@ -72,7 +72,7 @@ fun QuickStatsGrid(
                 }
 
                 Text(
-                    text = "₹${String.format(Locale.getDefault(), "%.2f", todaySpending)}",
+                    text = "₹${MoneyUtils.formatRupees(todaySpending)}",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -130,7 +130,7 @@ fun QuickStatsGrid(
                     )
 
                     Text(
-                        text = "₹${String.format(Locale.getDefault(), "%.2f", loanSummary.toReceive)}",
+                        text = "₹${MoneyUtils.formatRupees(loanSummary.toReceive)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
@@ -147,7 +147,7 @@ fun QuickStatsGrid(
                     )
 
                     Text(
-                        text = "₹${String.format(Locale.getDefault(), "%.2f", loanSummary.toPay)}",
+                        text = "₹${MoneyUtils.formatRupees(loanSummary.toPay)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.error
