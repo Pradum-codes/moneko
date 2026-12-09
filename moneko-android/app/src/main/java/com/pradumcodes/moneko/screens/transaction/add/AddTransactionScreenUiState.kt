@@ -1,12 +1,7 @@
 package com.pradumcodes.moneko.screens.transaction.add
 
 import com.pradumcodes.moneko.R
-
-enum class TransactionType {
-    EXPENSE,
-    INCOME,
-    LOAN
-}
+import com.pradumcodes.moneko.screens.transaction.TransactionType
 
 enum class LoanType {
     LENT,

@@ -35,8 +35,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pradumcodes.moneko.R
+import com.pradumcodes.moneko.screens.transaction.TransactionType
 import com.pradumcodes.moneko.ui.theme.MonekoTheme
 import com.pradumcodes.moneko.ui.theme.Spacing
+import com.pradumcodes.moneko.util.MoneyUtils
 import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -147,10 +149,10 @@ fun AddTransactionScreen(
                     FormListItem(
                         iconRes = R.drawable.home_24px,
                         label = "Current Balance",
-                        value = if (uiState.currentBalance < 0L) {
-                            "-₹${abs(uiState.currentBalance)}"
+                        value = if (uiState.currentBalance < 0) {
+                            "-₹${MoneyUtils.formatRupees(abs(uiState.currentBalance))}"
                         } else {
-                            "₹${uiState.currentBalance}"
+                            "₹${MoneyUtils.formatRupees(uiState.currentBalance)}"
                         },
                         onClick = { /* Select account */ }
                     )

@@ -22,7 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.pradumcodes.moneko.screens.home.RecentTransactionUi
-import com.pradumcodes.moneko.screens.home.TransactionType
+import com.pradumcodes.moneko.screens.transaction.TransactionType
+import com.pradumcodes.moneko.util.MoneyUtils
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.Date
@@ -90,7 +91,7 @@ fun RecentTransactionItem(
 
         // Amount
         Text(
-            text = "$amountPrefix₹${String.format(Locale.getDefault(), "%.2f", transaction.amount)}",
+            text = "$amountPrefix₹${MoneyUtils.formatRupees(transaction.amount)}",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = amountColor

@@ -1,5 +1,7 @@
 package com.pradumcodes.moneko.screens.transaction.add
 
+import com.pradumcodes.moneko.screens.transaction.TransactionType
+
 sealed interface AddTransactionEvent {
 
     data class AmountChanged(

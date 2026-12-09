@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import java.util.Locale
+import com.pradumcodes.moneko.util.MoneyUtils
 
 /**
  * Credit Card Hero Widget displaying total balance, monthly income, and monthly expenses
@@ -54,7 +54,7 @@ fun CreditCardHero(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                     Text(
-                        text = "₹${String.format(Locale.getDefault(), "%.2f", balance)}",
+                        text = "₹${MoneyUtils.formatRupees(balance)}",
                         style = MaterialTheme.typography.displayLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimary
@@ -75,7 +75,7 @@ fun CreditCardHero(
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
                     )
                     Text(
-                        text = "↓ ₹${String.format(Locale.getDefault(), "%.2f", monthlyIncome)}",
+                        text = "↓ ₹${MoneyUtils.formatRupees(monthlyIncome)}",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimary
@@ -89,7 +89,7 @@ fun CreditCardHero(
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
                     )
                     Text(
-                        text = "↑ ₹${String.format(Locale.getDefault(), "%.2f", monthlyExpense)}",
+                        text = "↑ ₹${MoneyUtils.formatRupees(monthlyExpense)}",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimary
